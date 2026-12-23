@@ -8,9 +8,8 @@ export function Footer() {
         <div className="space-y-2">
           <NekoLogo />
           <p className="max-w-xl text-xs leading-relaxed text-zinc-400">
-            aniNeko is an open-source (MIT) anime streaming interface powered by
-            public open-source anime endpoints and AniList metadata. No video
-            files are hosted or stored on aniNeko servers.
+            aniNeko is an open-source (MIT) anime discovery app powered by
+            public AniList data. GitHub Pages does not provide video playback.
           </p>
         </div>
 
@@ -26,12 +25,6 @@ export function Footer() {
           </Link>
           <Link href="/watchlist" className="transition hover:text-white">
             Watchlist
-          </Link>
-          <Link
-            href="/api/health"
-            className="font-mono text-xs text-[#ff7a18] transition hover:text-[#ff9f43]"
-          >
-            API Status
           </Link>
         </div>
       </div>

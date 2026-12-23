@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Filter, Loader2, Search, X } from "lucide-react";
 import type { AnimeCard as AnimeCardType, SearchFilters } from "@/lib/anime/types";
+import { fetchAnimeSearch } from "@/lib/anime/anilist";
 import { AnimeCard } from "./AnimeCard";
 
 const GENRE_OPTIONS = [
@@ -48,32 +49,82 @@ const STATUS_OPTIONS = [
   { value: "NOT_YET_RELEASED", label: "Upcoming" },
 ];
 
-const TRACK_OPTIONS = [
-  { value: "", label: "Sub & Dub" },
-  { value: "sub", label: "Subtitled" },
-  { value: "dub", label: "English Dub" },
-];
+function filtersFromSearch(search: string): SearchFilters {
+  const params = new URLSearchParams(search);
+  const q = params.get("q") || undefined;
+  return {
+    q,
+    sort: params.get("sort") || (q ? undefined : "POPULARITY_DESC"),
+    format: params.get("format") || undefined,
+    status: params.get("status") || undefined,
+    genres: params.get("genres") || undefined,
+  };
+}
 
-export function BrowseClient({
-  initialFilters,
-  initialItems,
-  initialCursor,
-  initialHasMore,
-}: {
-  initialFilters: SearchFilters;
-  initialItems: AnimeCardType[];
-  initialCursor: string | null;
-  initialHasMore: boolean;
-}) {
+export function BrowseClient() {
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
+  return <BrowseResults key={searchKey} searchKey={searchKey} />;
+}
+
+function BrowseResults({ searchKey }: { searchKey: string }) {
   const router = useRouter();
-  const [filters, setFilters] = useState<SearchFilters>(initialFilters);
-  const [items, setItems] = useState<AnimeCardType[]>(initialItems);
-  const [cursor, setCursor] = useState<string | null>(initialCursor);
-  const [hasMore, setHasMore] = useState(initialHasMore);
-  const [loading, setLoading] = useState(false);
+  const initialFilters = useMemo(
+    () => filtersFromSearch(searchKey),
+    [searchKey]
+  );
+  const [filters, setFilters] = useState(initialFilters);
+  const [items, setItems] = useState<AnimeCardType[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const applyFilters = async (next: SearchFilters) => {
+  const runSearch = useCallback(async (next: SearchFilters, signal?: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchAnimeSearch(next, signal);
+      setItems(data.items);
+      setCursor(data.nextCursor);
+      setHasMore(data.hasMore);
+    } catch (cause) {
+      if (!signal?.aborted) {
+        setError(cause instanceof Error ? cause.message : "Search failed");
+        setItems([]);
+        setCursor(null);
+        setHasMore(false);
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAnimeSearch(initialFilters, controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setItems(data.items);
+        setCursor(data.nextCursor);
+        setHasMore(data.hasMore);
+      })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(cause instanceof Error ? cause.message : "Search failed");
+        setItems([]);
+        setCursor(null);
+        setHasMore(false);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [initialFilters]);
+
+  const applyFilters = (next: SearchFilters) => {
     setFilters(next);
     const sp = new URLSearchParams();
     if (next.q) sp.set("q", next.q);
@@ -81,26 +132,12 @@ export function BrowseClient({
     if (next.format) sp.set("format", next.format);
     if (next.status) sp.set("status", next.status);
     if (next.genres) sp.set("genres", next.genres);
-    if (next.tracks) sp.set("tracks", next.tracks);
 
     const qs = sp.toString();
-    router.replace(qs ? `/browse?${qs}` : "/browse", { scroll: false });
-
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/anime/search${qs ? `?${qs}` : ""}`);
-      if (res.ok) {
-        const data = (await res.json()) as {
-          items: AnimeCardType[];
-          nextCursor: string | null;
-          hasMore: boolean;
-        };
-        setItems(data.items);
-        setCursor(data.nextCursor);
-        setHasMore(data.hasMore);
-      }
-    } finally {
-      setLoading(false);
+    if (qs === searchKey) {
+      void runSearch(next);
+    } else {
+      router.replace(qs ? `/browse?${qs}` : "/browse", { scroll: false });
     }
   };
 
@@ -108,29 +145,15 @@ export function BrowseClient({
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      const sp = new URLSearchParams();
-      if (filters.q) sp.set("q", filters.q);
-      if (filters.sort) sp.set("sort", filters.sort);
-      if (filters.format) sp.set("format", filters.format);
-      if (filters.status) sp.set("status", filters.status);
-      if (filters.genres) sp.set("genres", filters.genres);
-      if (filters.tracks) sp.set("tracks", filters.tracks);
-      sp.set("cursor", cursor);
-
-      const res = await fetch(`/api/anime/search?${sp.toString()}`);
-      if (res.ok) {
-        const data = (await res.json()) as {
-          items: AnimeCardType[];
-          nextCursor: string | null;
-          hasMore: boolean;
-        };
-        setItems((prev) => {
-          const seen = new Set(prev.map((x) => x.id));
-          return [...prev, ...data.items.filter((x) => !seen.has(x.id))];
-        });
-        setCursor(data.nextCursor);
-        setHasMore(data.hasMore);
-      }
+      const data = await fetchAnimeSearch({ ...filters, cursor });
+      setItems((prev) => {
+        const seen = new Set(prev.map((x) => x.id));
+        return [...prev, ...data.items.filter((x) => !seen.has(x.id))];
+      });
+      setCursor(data.nextCursor);
+      setHasMore(data.hasMore);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load more");
     } finally {
       setLoadingMore(false);
     }
@@ -159,8 +182,8 @@ export function BrowseClient({
             Browse Anime Catalog
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Search and filter across thousands of subbed &amp; dubbed anime series
-            and movies.
+            Search and filter the AniList catalog by title, genre, format, and
+            airing status.
           </p>
         </div>
 
@@ -168,8 +191,7 @@ export function BrowseClient({
           filters.genres ||
           filters.format ||
           filters.status ||
-          filters.sort ||
-          filters.tracks) && (
+          filters.sort) && (
           <button
             type="button"
             onClick={() => void applyFilters({})}
@@ -183,7 +205,7 @@ export function BrowseClient({
 
       {/* Filter Bar */}
       <div className="space-y-4 rounded-2xl border border-zinc-800 bg-[#101013] p-5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -254,23 +276,6 @@ export function BrowseClient({
             ))}
           </select>
 
-          <select
-            value={filters.tracks ?? ""}
-            onChange={(e) =>
-              void applyFilters({
-                ...filters,
-                tracks: e.target.value || undefined,
-              })
-            }
-            aria-label="Audio or subtitle track"
-            className="rounded-xl border border-zinc-800 bg-[#070709] px-3 py-2.5 text-sm text-zinc-200 focus:border-[#ff7a18]/70 focus:outline-none"
-          >
-            {TRACK_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
         </div>
 
         {/* Genre chips */}
@@ -297,6 +302,15 @@ export function BrowseClient({
           })}
         </div>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-900/70 bg-red-950/30 px-4 py-3 text-sm text-red-200"
+        >
+          Could not load the AniList catalog: {error}
+        </div>
+      )}
 
       {/* Results grid */}
       {loading ? (

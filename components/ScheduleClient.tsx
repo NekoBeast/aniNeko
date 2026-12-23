@@ -2,8 +2,9 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Clock, Loader2, Play, Star } from "lucide-react";
+import { CalendarDays, Clock, Info, Star } from "lucide-react";
 import type { ScheduleItem } from "@/lib/anime/types";
+import { animeDetailsHref } from "@/lib/anime/links";
 import { AnimeImage } from "./AnimeImage";
 
 const emptySubscribe = () => () => {};
@@ -64,7 +65,6 @@ export function ScheduleClient({
   const router = useRouter();
   const isClient = useIsClient();
   const useUtc = !isClient;
-  const [resolvingId, setResolvingId] = useState<number | null>(null);
 
   const grouped = useMemo(() => {
     const map = new Map<string, ScheduleItem[]>();
@@ -88,24 +88,8 @@ export function ScheduleClient({
   const activeItems =
     grouped.find(([k]) => k === effectiveDay)?.[1] ?? grouped[0]?.[1] ?? [];
 
-  const handleOpenAnime = async (item: ScheduleItem) => {
-    if (resolvingId) return;
-    setResolvingId(item.id);
-    try {
-      const res = await fetch(
-        `/api/anime/schedule?resolve=${encodeURIComponent(item.title)}&anilistId=${item.anilistId}`
-      );
-      if (res.ok) {
-        const data = (await res.json()) as { id?: string };
-        if (data.id) {
-          router.push(`/watch/${data.id}?ep=${item.episode}`);
-          return;
-        }
-      }
-      router.push(`/browse?q=${encodeURIComponent(item.title)}`);
-    } finally {
-      setResolvingId(null);
-    }
+  const handleOpenAnime = (item: ScheduleItem) => {
+    router.push(animeDetailsHref(item.anilistId, item.episode));
   };
 
   return (
@@ -120,8 +104,8 @@ export function ScheduleClient({
             Weekly Simulcast Schedule
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Times shown in your local timezone. Click any release to jump
-            straight to its player.
+            Times shown in your local timezone. Select a release to view its
+            details.
           </p>
         </div>
       </div>
@@ -172,14 +156,12 @@ export function ScheduleClient({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {activeItems.map((item) => {
             const aired = item.airingAt <= nowUnix;
-            const isBusy = resolvingId === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => void handleOpenAnime(item)}
-                disabled={Boolean(resolvingId)}
-                className="group flex items-center gap-4 rounded-2xl border border-zinc-800 bg-[#101013] p-3.5 text-left transition hover:border-[#ff7a18]/60 hover:bg-[#16161a] disabled:opacity-70"
+                className="group flex items-center gap-4 rounded-2xl border border-zinc-800 bg-[#101013] p-3.5 text-left transition hover:border-[#ff7a18]/60 hover:bg-[#16161a]"
               >
                 <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
                   <AnimeImage
@@ -219,12 +201,8 @@ export function ScheduleClient({
                       </span>
                     )}
                     <span className="ml-auto inline-flex items-center gap-1 font-semibold text-[#ff7a18]">
-                      {isBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5 fill-[#ff7a18]" />
-                      )}
-                      {aired ? "Watch" : "Open"}
+                      <Info className="h-3.5 w-3.5" />
+                      {aired ? "Details" : "Open"}
                     </span>
                   </div>
                 </div>

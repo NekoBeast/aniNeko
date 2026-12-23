@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bookmark, Play, Star } from "lucide-react";
+import { Bookmark, Info, Star } from "lucide-react";
 import type { AnimeCard as AnimeCardType } from "@/lib/anime/types";
 import {
   isInWatchlist,
   STORAGE_EVENT,
   toggleWatchlist,
 } from "@/lib/storage";
+import { animeDetailsHref } from "@/lib/anime/links";
 import { AnimeImage } from "./AnimeImage";
 
 export function AnimeCard({
@@ -27,9 +28,7 @@ export function AnimeCard({
     return () => window.removeEventListener(STORAGE_EVENT, sync);
   }, [anime.id]);
 
-  const href = anime.latestEpisode
-    ? `/watch/${anime.id}?ep=${anime.latestEpisode}`
-    : `/watch/${anime.id}`;
+  const href = animeDetailsHref(anime.id, anime.latestEpisode ?? undefined);
 
   const subCount = anime.episodeCounts?.sub ?? anime.episodeCount;
   const dubCount = anime.episodeCounts?.dub;
@@ -50,7 +49,7 @@ export function AnimeCard({
           {/* Hover play pill */}
           <div className="absolute inset-0 flex items-center justify-center opacity-0 transition duration-200 group-hover:opacity-100">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#ff7a18] text-black shadow-xl shadow-black/60 transition-transform duration-200 group-hover:scale-110">
-              <Play className="h-5 w-5 fill-black ml-0.5" />
+              <Info className="h-5 w-5" />
             </span>
           </div>
         </Link>

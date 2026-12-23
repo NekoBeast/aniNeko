@@ -14,6 +14,8 @@ import {
   Star,
   X,
 } from "lucide-react";
+import { fetchAnimeSearch } from "@/lib/anime/anilist";
+import { animeDetailsHref } from "@/lib/anime/links";
 import { NekoLogo } from "./NekoLogo";
 import { AnimeImage } from "./AnimeImage";
 import type { AnimeCard } from "@/lib/anime/types";
@@ -86,19 +88,18 @@ export function Navbar() {
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(
-          `/api/anime/search?q=${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal }
-        );
-        if (res.ok) {
-          const data = (await res.json()) as { items?: AnimeCard[] };
-          setResults((data.items ?? []).slice(0, 6));
+        const data = await fetchAnimeSearch({ q: trimmed }, controller.signal);
+        if (!controller.signal.aborted) {
+          setResults(data.items.slice(0, 6));
           setOpenDropdown(true);
         }
       } catch {
-        // Ignore aborted searches
+        if (!controller.signal.aborted) {
+          setResults([]);
+          setOpenDropdown(false);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 280);
 
@@ -137,7 +138,7 @@ export function Navbar() {
           {results.map((item) => (
             <Link
               key={item.id}
-              href={`/watch/${item.id}`}
+              href={animeDetailsHref(item.id)}
               onClick={() => {
                 setOpenDropdown(false);
                 setMobileSearchOpen(false);

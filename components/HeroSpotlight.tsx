@@ -7,7 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Film,
-  Play,
+  Info,
   Star,
   X,
 } from "lucide-react";
@@ -17,6 +17,7 @@ import {
   STORAGE_EVENT,
   toggleWatchlist,
 } from "@/lib/storage";
+import { animeDetailsHref } from "@/lib/anime/links";
 import { AnimeImage } from "./AnimeImage";
 
 export function HeroSpotlight({ items }: { items: AnimeCard[] }) {
@@ -143,11 +144,11 @@ export function HeroSpotlight({ items }: { items: AnimeCard[] }) {
 
               <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-1">
                 <Link
-                  href={`/watch/${current.id}?ep=1`}
+                  href={animeDetailsHref(current.id)}
                   className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-[#ff7a18] px-4 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold text-black shadow-lg shadow-[#ff7a18]/20 transition hover:bg-[#ff8e3c] whitespace-nowrap"
                 >
-                  <Play className="h-4 w-4 fill-black" />
-                  Watch Now
+                  <Info className="h-4 w-4" />
+                  Anime Details
                 </Link>
 
                 <button
@@ -186,7 +187,7 @@ export function HeroSpotlight({ items }: { items: AnimeCard[] }) {
             {/* Clean poster preview on tablets and desktops */}
             {current.coverUrl && (
               <Link
-                href={`/watch/${current.id}?ep=1`}
+                href={animeDetailsHref(current.id)}
                 className="relative hidden md:block md:h-52 md:w-36 lg:h-64 lg:w-44 shrink-0 overflow-hidden rounded-xl border border-zinc-700/80 bg-zinc-900 shadow-2xl transition hover:border-[#ff7a18]"
               >
                 <AnimeImage

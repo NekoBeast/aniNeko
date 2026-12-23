@@ -1,11 +1,8 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
-import { Flame, Sparkles, TrendingUp, Tv } from "lucide-react";
+import { Flame, Sparkles, TrendingUp } from "lucide-react";
 import type { HomeFeed } from "@/lib/anime/types";
+import { animeDetailsHref } from "@/lib/anime/links";
 import { HeroSpotlight } from "./HeroSpotlight";
-import { ContinueWatchingRail } from "./ContinueWatchingRail";
 import { AnimeCard } from "./AnimeCard";
 import { AnimeImage } from "./AnimeImage";
 
@@ -26,9 +23,6 @@ const QUICK_GENRES = [
 ];
 
 export function HomeFeedView({ feed }: { feed: HomeFeed }) {
-  const [releaseTab, setReleaseTab] = useState<"sub" | "dub">("sub");
-  const latestItems = releaseTab === "sub" ? feed.nowSub : feed.nowDub;
-
   return (
     <div className="mx-auto max-w-[1440px] space-y-12 px-4 py-6 sm:px-6 lg:px-8">
       {/* Spotlight */}
@@ -50,63 +44,9 @@ export function HomeFeedView({ feed }: { feed: HomeFeed }) {
         ))}
       </div>
 
-      {/* Continue Watching (client localStorage) */}
-      <ContinueWatchingRail />
-
       {/* Main content + Sidebar */}
       <div className="grid grid-cols-1 gap-10 xl:grid-cols-[1fr_320px]">
         <div className="space-y-12 min-w-0">
-          {/* Latest Sub / Dub Episodes */}
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <Tv className="h-5 w-5 text-[#ff7a18]" />
-                <h2 className="text-xl font-bold tracking-tight text-white">
-                  Latest Releases
-                </h2>
-              </div>
-
-              <div className="inline-flex rounded-xl border border-zinc-800 bg-[#101013] p-1">
-                <button
-                  type="button"
-                  onClick={() => setReleaseTab("sub")}
-                  className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition ${
-                    releaseTab === "sub"
-                      ? "bg-[#ff7a18] text-black shadow"
-                      : "text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  SUB ({feed.nowSub.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setReleaseTab("dub")}
-                  className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition ${
-                    releaseTab === "dub"
-                      ? "bg-[#ff7a18] text-black shadow"
-                      : "text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  DUB ({feed.nowDub.length})
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {latestItems.slice(0, 20).map((anime) => (
-                <AnimeCard
-                  key={`${releaseTab}-${anime.id}`}
-                  anime={anime}
-                  badgeText={
-                    anime.latestEpisode
-                      ? `EP ${anime.latestEpisode}`
-                      : undefined
-                  }
-                />
-              ))}
-            </div>
-          </section>
-
           {/* Discovery Rails */}
           {feed.rails.map((rail, idx) => (
             <section key={rail.id} className="space-y-4">
@@ -157,7 +97,7 @@ export function HomeFeedView({ feed }: { feed: HomeFeed }) {
                 {feed.airing.slice(0, 8).map((item, i) => (
                   <Link
                     key={item.id}
-                    href={`/watch/${item.id}`}
+                    href={animeDetailsHref(item.id)}
                     className="group flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-zinc-900"
                   >
                     <span
@@ -218,7 +158,7 @@ export function HomeFeedView({ feed }: { feed: HomeFeed }) {
                 {feed.upcoming.slice(0, 6).map((item) => (
                   <Link
                     key={item.id}
-                    href={`/watch/${item.id}`}
+                    href={animeDetailsHref(item.id)}
                     className="group flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-zinc-900"
                   >
                     <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-lg bg-zinc-900">

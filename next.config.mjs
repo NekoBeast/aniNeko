@@ -1,12 +1,14 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
-  /* config options here */
+/** @type {import("next").NextConfig} */
+const nextConfig = {
+  output: "export",
+  basePath:
+    process.env.GITHUB_PAGES === "true"
+      ? `/${process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "aniNeko"}`
+      : undefined,
+  trailingSlash: true,
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
   images: {
     unoptimized: true,
     remotePatterns: [

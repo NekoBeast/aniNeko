@@ -6,7 +6,7 @@ import {
   Bookmark,
   Download,
   History,
-  Play,
+  Info,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -21,6 +21,7 @@ import {
   type WatchlistEntry,
   type WatchProgressEntry,
 } from "@/lib/storage";
+import { animeDetailsHref } from "@/lib/anime/links";
 import { AnimeImage } from "./AnimeImage";
 
 export function WatchlistClient() {
@@ -76,7 +77,8 @@ export function WatchlistClient() {
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
             Stored locally in your browser — no account or tracking required.
-            Export or import JSON anytime.
+            Export or import JSON anytime. Playback and automatic history
+            tracking are unavailable on GitHub Pages.
           </p>
         </div>
 
@@ -164,7 +166,7 @@ export function WatchlistClient() {
                 className="group relative flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-[#101013] transition hover:border-[#ff7a18]/50"
               >
                 <Link
-                  href={`/watch/${item.id}`}
+                  href={animeDetailsHref(item.id)}
                   className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-900"
                 >
                   <AnimeImage
@@ -174,13 +176,13 @@ export function WatchlistClient() {
                   />
                   <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition group-hover:opacity-100">
                     <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#ff7a18] text-black">
-                      <Play className="h-5 w-5 fill-black ml-0.5" />
+                      <Info className="h-5 w-5" />
                     </span>
                   </div>
                 </Link>
                 <div className="flex items-start justify-between gap-2 p-3">
                   <Link
-                    href={`/watch/${item.id}`}
+                    href={animeDetailsHref(item.id)}
                     className="line-clamp-2 text-sm font-medium text-zinc-100 hover:text-[#ff7a18]"
                   >
                     {item.title}
@@ -204,7 +206,8 @@ export function WatchlistClient() {
             No watch history yet
           </p>
           <p className="text-sm text-zinc-400">
-            Episodes you watch automatically save your playback position here.
+            Imported episode history remains available here, but this static
+            version cannot add new playback progress.
           </p>
         </div>
       ) : (
@@ -220,7 +223,7 @@ export function WatchlistClient() {
                 className="flex items-center gap-4 rounded-2xl border border-zinc-800 bg-[#101013] p-3.5"
               >
                 <Link
-                  href={`/watch/${entry.animeId}?ep=${entry.episode}`}
+                  href={animeDetailsHref(entry.animeId, entry.episode)}
                   className="relative h-24 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-900"
                 >
                   <AnimeImage
@@ -232,7 +235,7 @@ export function WatchlistClient() {
                 </Link>
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <Link
-                    href={`/watch/${entry.animeId}?ep=${entry.episode}`}
+                    href={animeDetailsHref(entry.animeId, entry.episode)}
                     className="line-clamp-1 text-sm font-semibold text-white hover:text-[#ff7a18]"
                   >
                     {entry.title}

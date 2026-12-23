@@ -6,11 +6,11 @@ import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: {
-    default: "aniNeko — Open-Source Anime Streaming",
+    default: "aniNeko — Open-Source Anime Discovery",
     template: "%s | aniNeko",
   },
   description:
-    "aniNeko is a fast, open-source anime streaming web app powered by public anime APIs with HLS playback, subtitles, dubs, and weekly airing schedules.",
+    "aniNeko is an open-source anime discovery app with live AniList catalog search, schedules, trailers, and a private local watchlist.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

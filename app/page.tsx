@@ -1,9 +1,10 @@
-import { Suspense } from "react";
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
-import { fetchHomeFeed } from "@/lib/anime/miruro";
-import { HomeFeedView } from "@/components/HomeFeedView";
+import { fetchHomeFeed } from "@/lib/anime/anilist";
 import type { HomeFeed } from "@/lib/anime/types";
+import { HomeFeedView } from "@/components/HomeFeedView";
 
 function HomeSkeleton() {
   return (
@@ -21,24 +22,35 @@ function HomeSkeleton() {
   );
 }
 
-async function HomeContent() {
-  await connection();
-  let feed: HomeFeed | null = null;
-  let errorMessage: string | null = null;
+export default function HomePage() {
+  const [feed, setFeed] = useState<HomeFeed | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  try {
-    feed = await fetchHomeFeed();
-  } catch (error) {
-    errorMessage =
-      error instanceof Error ? error.message : "Unable to reach anime feed";
-  }
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchHomeFeed(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setFeed(result);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setErrorMessage(
+            error instanceof Error ? error.message : "Unable to reach AniList"
+          );
+        }
+      });
 
-  if (!feed) {
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  if (errorMessage) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <div className="rounded-2xl border border-zinc-800 bg-[#101013] p-8 space-y-4">
+        <div className="space-y-4 rounded-2xl border border-zinc-800 bg-[#101013] p-8">
           <h1 className="text-2xl font-bold text-white">
-            Could not load live anime catalog
+            Could not load the anime catalog
           </h1>
           <p className="text-sm text-zinc-400">{errorMessage}</p>
           <div className="flex items-center justify-center gap-3 pt-2">
@@ -60,13 +72,5 @@ async function HomeContent() {
     );
   }
 
-  return <HomeFeedView feed={feed} />;
-}
-
-export default function HomePage() {
-  return (
-    <Suspense fallback={<HomeSkeleton />}>
-      <HomeContent />
-    </Suspense>
-  );
+  return feed ? <HomeFeedView feed={feed} /> : <HomeSkeleton />;
 }

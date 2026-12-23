@@ -38,6 +38,21 @@ npm run build
 npm run start
 ```
 
+### Deploy with GitHub Actions
+
+This app uses Next.js API routes and request-time rendering, so it needs a Next.js server host; GitHub Pages only serves static files. The included GitHub Actions workflow builds on pushes and pull requests to `main`, and deploys production pushes to Vercel.
+
+To enable deployment:
+
+1. Create a Vercel project for this app. If you also connect it to Vercel's Git integration, disable automatic production deployments to avoid deploying twice.
+2. Create a Vercel access token and add these repository Actions secrets under **Settings → Secrets and variables → Actions**:
+   - `VERCEL_TOKEN`
+   - `VERCEL_ORG_ID`
+   - `VERCEL_PROJECT_ID`
+3. Push to `main`, or run **Build and deploy to Vercel** from the Actions tab.
+
+Pull requests run the build check but do not deploy.
+
 ### Environment Variables
 
 All defaults work out of the box. Optionally copy `.env.example` to `.env.local` to customize the upstream base URL:
